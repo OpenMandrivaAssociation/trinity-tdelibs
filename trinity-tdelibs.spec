@@ -39,7 +39,7 @@ Version:		14.1.6
 Release:		2
 Summary:		TDE Libraries
 Group:			System/GUI/Other
-URL:			http://www.trinitydesktop.org/
+URL:			https://www.trinitydesktop.org/
 
 License:		GPLv2+
 
