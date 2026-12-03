@@ -255,6 +255,11 @@ sed -i \
 	-e 's/tm->length/ASN1_STRING_length(tm)/' \
 	-e 's/(char \*)tm->data/(char *)ASN1_STRING_get0_data(tm)/' \
 	tdeio/kssl/ksslutils.cpp
+sed -i \
+	-e 's/asnSeqValue->value.octet_string->data/ASN1_STRING_get0_data(asnSeqValue->value.octet_string)/' \
+	-e 's/asnSeqValue->value.sequence->data/ASN1_STRING_get0_data(asnSeqValue->value.sequence)/' \
+	-e 's/asnSeqValue->value.sequence->length/ASN1_STRING_length(asnSeqValue->value.sequence)/' \
+	tdecore/tdehw/tdecryptographiccarddevice.cpp
 python - << 'PY'
 from pathlib import Path
 p = Path("tdeio/kssl/ksslcertificate.cpp")
