@@ -245,6 +245,53 @@ BuildRequires:	intltool
 # WEBP support
 BuildRequires:	pkgconfig(libwebp)
 
+%prep -a
+# OpenSSL 4 makes ASN1_STRING opaque.
+sed -i \
+	-e 's/signature->length/ASN1_STRING_length(signature)/' \
+	-e 's/signature->data/ASN1_STRING_get0_data(signature)/' \
+	tdeio/kssl/ksslcertificate.cpp
+sed -i \
+	-e 's/tm->length/ASN1_STRING_length(tm)/' \
+	-e 's/(char \*)tm->data/(char *)ASN1_STRING_get0_data(tm)/' \
+	tdeio/kssl/ksslutils.cpp
+python - << 'PY'
+from pathlib import Path
+p = Path("tdeio/kssl/ksslcertificate.cpp")
+t = p.read_text()
+repls = [
+(
+"""	NETSCAPE_X509 nx;
+	ASN1_OCTET_STRING hdr;
+""",
+"""	NETSCAPE_X509 nx;
+	ASN1_OCTET_STRING *hdr = ASN1_OCTET_STRING_new();
+""",
+),
+(
+"""	hdr.data = (unsigned char *)NETSCAPE_CERT_HDR;
+	hdr.length = strlen(NETSCAPE_CERT_HDR);
+	nx.header = &hdr;
+""",
+"""	ASN1_STRING_set(hdr, NETSCAPE_CERT_HDR, strlen(NETSCAPE_CERT_HDR));
+	nx.header = hdr;
+""",
+),
+(
+"""	d->kossl->ASN1_i2d_fp(ktf.fstream(),(unsigned char *)&nx);
+""",
+"""	d->kossl->ASN1_i2d_fp(ktf.fstream(),(unsigned char *)&nx);
+	ASN1_OCTET_STRING_free(hdr);
+""",
+),
+]
+for old, new in repls:
+    if old not in t:
+        raise SystemExit("openssl 4 edit did not match tdeio/kssl/ksslcertificate.cpp")
+    t = t.replace(old, new, 1)
+p.write_text(t)
+PY
+
 %description
 Libraries for the Trinity Desktop Environment:
 TDE Libraries included: tdecore (TDE core library), tdeui (user interface),
