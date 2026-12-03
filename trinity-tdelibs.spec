@@ -297,6 +297,45 @@ for old, new in repls:
 p.write_text(t)
 PY
 
+# kssl is a static archive inside libtdeio. Those accessor calls are real
+# libcrypto symbols, so the shared library has to link OpenSSL.
+sed -i 's/LINK_PRIVATE ltdlc-static tdesu-shared ${LIBR_LIBRARIES} ${ACL_LIBRARIES}/LINK_PRIVATE ltdlc-static tdesu-shared ${LIBR_LIBRARIES} ${ACL_LIBRARIES} ${SSL_LIBRARIES}/' tdeio/CMakeLists.txt
+
+python - << 'PY'
+from pathlib import Path
+p = Path("tdeio/kssl/kopenssl.cpp")
+t = p.read_text()
+repls = [
+(
+'      K_ASN1_STRING_data = (unsigned char *(*)(ASN1_STRING*)) GET_CRYPTOLIB_SYMBOL("ASN1_STRING_data");\n',
+'      K_ASN1_STRING_data = (unsigned char *(*)(ASN1_STRING*)) GET_CRYPTOLIB_SYMBOL("ASN1_STRING_data");\n'
+'      if (!K_ASN1_STRING_data) K_ASN1_STRING_data = (unsigned char *(*)(ASN1_STRING*)) GET_CRYPTOLIB_SYMBOL("ASN1_STRING_get0_data");\n',
+),
+(
+'      K_EVP_PKEY_base_id = (int (*)(const EVP_PKEY *pkey)) GET_CRYPTOLIB_SYMBOL("EVP_PKEY_base_id");\n',
+'      K_EVP_PKEY_base_id = (int (*)(const EVP_PKEY *pkey)) GET_CRYPTOLIB_SYMBOL("EVP_PKEY_base_id");\n'
+'      if (!K_EVP_PKEY_base_id) K_EVP_PKEY_base_id = (int (*)(const EVP_PKEY *pkey)) GET_CRYPTOLIB_SYMBOL("EVP_PKEY_get_base_id");\n',
+),
+(
+'	       << "libssl.so"\n'
+'	       << "libssl.so.3"\n'
+'	       << "libssl.so.0"\n',
+'	       << "libssl.so"\n',
+),
+(
+'	       << "libcrypto.so"\n'
+'	       << "libcrypto.so.3"\n'
+'	       << "libcrypto.so.0"\n',
+'	       << "libcrypto.so"\n',
+),
+]
+for old, new in repls:
+    if old not in t:
+        raise SystemExit("openssl 4 edit did not match tdeio/kssl/kopenssl.cpp")
+    t = t.replace(old, new, 1)
+p.write_text(t)
+PY
+
 %description
 Libraries for the Trinity Desktop Environment:
 TDE Libraries included: tdecore (TDE core library), tdeui (user interface),
